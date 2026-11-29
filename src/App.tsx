@@ -1,9 +1,11 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { TabBar, type TabId } from './components/TabBar'
-import { shareIdFromHash, startAutoSync } from './lib/share'
+import { startSession, useAuth } from './lib/session'
+import { shareIdFromHash } from './lib/share'
 import { useData } from './lib/useData'
 import { History } from './screens/History'
 import { Home } from './screens/Home'
+import { Login } from './screens/Login'
 import { SettingsScreen } from './screens/Settings'
 import { Viewer } from './screens/Viewer'
 
@@ -23,16 +25,31 @@ function useShareId(): string | null {
 
 export default function App() {
   const shareId = useShareId()
-  return shareId ? <Viewer shareId={shareId} /> : <OwnerApp />
+  return shareId ? <Viewer shareId={shareId} /> : <OwnerGate />
 }
 
-function OwnerApp() {
+/** 本人用。ログインしていなければログイン画面を出す */
+function OwnerGate() {
+  const auth = useAuth()
+  useEffect(() => startSession(), [])
+
+  if (auth.status === 'loading') return null
+  if (auth.status === 'signed-out') return <Login />
+  return <OwnerApp userId={auth.userId} email={auth.email} offline={auth.offline} />
+}
+
+function OwnerApp({
+  userId,
+  email,
+  offline,
+}: {
+  userId: string
+  email: string | null
+  offline: boolean
+}) {
   // 起動時は必ずホームを開く
   const [tab, setTab] = useState<TabId>('home')
   const data = useData()
-
-  // 共有がオンなら、記録の変更をサーバーに送る
-  useEffect(() => startAutoSync(), [])
 
   return (
     <div className="mx-auto flex h-full max-w-md flex-col">
@@ -43,7 +60,7 @@ function OwnerApp() {
               <Home
                 purchases={data.purchases}
                 settings={data.settings}
-                sharing={data.share !== null}
+                sharing={data.shareId !== null}
               />
             )}
             {tab === 'history' && <History purchases={data.purchases} />}
@@ -56,7 +73,10 @@ function OwnerApp() {
               <SettingsScreen
                 purchases={data.purchases}
                 settings={data.settings}
-                share={data.share}
+                shareId={data.shareId}
+                userId={userId}
+                email={email}
+                offline={offline}
               />
             )}
           </>
