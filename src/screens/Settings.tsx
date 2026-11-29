@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
+import { AccountCard } from '../components/AccountCard'
 import { ShareCard } from '../components/ShareCard'
 import { Card, ConfirmDialog, ScreenTitle } from '../components/ui'
 import { type Backup, createBackup, parseBackup } from '../lib/backup'
 import { todayString } from '../lib/date'
-import { replaceAll, saveSettings, type ShareConfig } from '../lib/store'
+import { replaceAll, saveSettings } from '../lib/store'
 import type { Purchase, Settings } from '../lib/types'
 
 const PRICE_MIN = 1
@@ -15,11 +16,17 @@ const parseIntStrict = (text: string): number | null =>
 export function SettingsScreen({
   purchases,
   settings,
-  share,
+  shareId,
+  userId,
+  email,
+  offline,
 }: {
   purchases: Purchase[]
   settings: Settings
-  share: ShareConfig | null
+  shareId: string | null
+  userId: string
+  email: string | null
+  offline: boolean
 }) {
   const [price, setPrice] = useState(String(settings.pricePerPack))
   const [goal, setGoal] = useState(
@@ -150,7 +157,7 @@ export function SettingsScreen({
       <Card>
         <h2 className="text-sm font-medium">バックアップ</h2>
         <p className="text-sub mt-1 text-xs leading-relaxed">
-          記録はこのスマホの中に保存されています。機種変更の前や、ときどき書き出しておくと安心です。
+          記録はアカウントに保存されています。念のため手元にも残したい時は、ファイルに書き出せます。
         </p>
         <div className="mt-3 grid grid-cols-2 gap-3">
           <button
@@ -180,12 +187,14 @@ export function SettingsScreen({
         </p>
       </Card>
 
-      <ShareCard share={share} />
+      <ShareCard userId={userId} shareId={shareId} />
+
+      <AccountCard email={email} offline={offline} />
 
       {pending && (
         <ConfirmDialog
           title="バックアップを読み込みますか"
-          message={`いまの記録${purchases.length}件と設定を消して、バックアップの${pending.purchases.length}件に置き換えます。元には戻せません。`}
+          message={`いまの記録${purchases.length}件と設定を、バックアップの${pending.purchases.length}件に置き換えます。アカウントに保存された記録も置き換わり、元には戻せません。`}
           confirmLabel="置き換える"
           onConfirm={() => void restore()}
           onCancel={() => setPending(null)}

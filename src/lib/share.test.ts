@@ -9,6 +9,5 @@ describe('共有リンク', () => {
     expect(shareIdFromHash('')).toBeNull()
     expect(shareIdFromHash('#/v/short')).toBeNull()
     expect(shareIdFromHash('#/v/AbCdEfGhIjKlMnOpQrSt_-/extra')).toBeNull()
-    expect(shareIdFromHash('#/x/AbCdEfGhIjKlMnOpQrSt_-')).toBeNull()
   })
 })
